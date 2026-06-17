@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心の水</title>
+  <style>
+    :root {
+      --bg1: #eef5ff;
+      --bg2: #dfe9f7;
+      --panel: rgba(255, 255, 255, 0.9);
+      --accent: #3b82f6;
+      --text: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: linear-gradient(180deg, var(--bg1), var(--bg2));
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .panel {
+      width: min(100%, 420px);
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+      padding: 20px 18px 18px;
+    }
+
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.52), rgba(255,255,255,0.22));
+      border-radius: 20px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      display: block;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .controls {
+      display: grid;
+      gap: 8px;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--text);
+      font-size: 0.98rem;
+      line-height: 1.4;
+    }
+
+    .slider-label {
+      font-weight: 700;
+    }
+
+    .slider-value {
+      min-width: 3.5em;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      height: 40px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(59,130,246,0.25), rgba(59,130,246,0.65));
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 4px 12px rgba(59,130,246,0.22);
+      margin-top: -9px;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(59,130,246,0.25), rgba(59,130,246,0.65));
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 4px 12px rgba(59,130,246,0.22);
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        place-items: stretch;
+      }
+
+      .panel {
+        width: 100%;
+        border-radius: 18px;
+        padding: 16px 14px 14px;
+      }
+
+      .stage {
+        padding: 8px;
+      }
+
+      canvas {
+        max-width: min(100%, 300px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <div class="stage">
+        <canvas id="cupCanvas" width="360" height="420" aria-label="コップの中の水"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="slider-head">
+          <span class="slider-label">水の黒さ</span>
+          <span id="sliderValue" class="slider-value">0%</span>
+        </div>
+        <input id="colorSlider" type="range" min="0" max="100" value="0" aria-label="水の黒さ" />
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('cupCanvas');
+    const ctx = canvas.getContext('2d');
+    const colorSlider = document.getElementById('colorSlider');
+    const sliderValue = document.getElementById('sliderValue');
+
+    let colorValue = Number(colorSlider.value);
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function getWaterStyle(t) {
+      const start = { r: 155, g: 220, b: 255, a: 0.32 };
+      const end = { r: 8, g: 8, b: 12, a: 0.98 };
+
+      const r = Math.round(lerp(start.r, end.r, t));
+      const g = Math.round(lerp(start.g, end.g, t));
+      const b = Math.round(lerp(start.b, end.b, t));
+      const a = lerp(start.a, end.a, t);
+
+      return `rgba(${r}, ${g}, ${b}, ${a})`;
+    }
+
+    function updateSliderValue() {
+      sliderValue.textContent = `${colorValue}%`;
+    }
+
+    function drawWaterSurface(leftX, rightX, baseY) {
+      const centerX = (leftX + rightX) / 2;
+      ctx.beginPath();
+      ctx.moveTo(leftX, baseY);
+      ctx.quadraticCurveTo(centerX, baseY - 5, rightX, baseY);
+    }
+
+    function drawCup(colorT) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = 180;
+      const topY = 78;
+      const bottomY = 318;
+      const topRx = 74;
+      const topRy = 11;
+      const bottomRx = 46;
+      const bottomRy = 8;
+      const baseWaterY = 150;
+
+      const topLeftX = cx - topRx;
+      const topRightX = cx + topRx;
+      const bottomLeftX = cx - bottomRx;
+      const bottomRightX = cx + bottomRx;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      ctx.beginPath();
+      ctx.ellipse(cx, 352, 84, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const glassGradient = ctx.createLinearGradient(0, topY - topRy, 0, bottomY + bottomRy);
+      glassGradient.addColorStop(0, 'rgba(255,255,255,0.34)');
+      glassGradient.addColorStop(0.45, 'rgba(240,248,255,0.12)');
+      glassGradient.addColorStop(1, 'rgba(210,225,245,0.08)');
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(topLeftX, topY);
+      ctx.quadraticCurveTo(cx, topY - topRy * 0.35, topRightX, topY);
+      ctx.lineTo(bottomRightX, bottomY);
+      ctx.quadraticCurveTo(cx, bottomY + bottomRy, bottomLeftX, bottomY);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.fillStyle = glassGradient;
+      ctx.fillRect(topLeftX - 18, topY - topRy - 8, topRx * 2 + 36, bottomY - topY + bottomRy + 24);
+
+      ctx.fillStyle = getWaterStyle(colorT);
+      drawWaterSurface(topLeftX + 1, topRightX - 1, baseWaterY);
+      ctx.lineTo(bottomRightX, bottomY);
+      ctx.quadraticCurveTo(cx, bottomY + bottomRy, bottomLeftX, bottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.30)';
+      ctx.lineWidth = 1.8;
+      drawWaterSurface(topLeftX + 9, topRightX - 9, baseWaterY - 1);
+      ctx.stroke();
+
+      const innerShadow = ctx.createLinearGradient(0, baseWaterY, 0, bottomY + bottomRy);
+      innerShadow.addColorStop(0, 'rgba(255,255,255,0.06)');
+      innerShadow.addColorStop(1, 'rgba(0,0,0,0.04)');
+      ctx.fillStyle = innerShadow;
+      ctx.fillRect(topLeftX, baseWaterY, topRx * 2, bottomY - baseWaterY + bottomRy + 12);
+
+      const shine = ctx.createLinearGradient(topLeftX, 0, topLeftX + 56, 0);
+      shine.addColorStop(0, 'rgba(255,255,255,0.0)');
+      shine.addColorStop(0.5, 'rgba(255,255,255,0.34)');
+      shine.addColorStop(1, 'rgba(255,255,255,0.0)');
+      ctx.fillStyle = shine;
+      ctx.fillRect(topLeftX + 20, topY + 26, 18, 198);
+
+      ctx.restore();
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#222222';
+
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, topRx, topRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(topLeftX, topY);
+      ctx.lineTo(bottomLeftX, bottomY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(topRightX, topY);
+      ctx.lineTo(bottomRightX, bottomY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(bottomLeftX, bottomY);
+      ctx.quadraticCurveTo(cx, bottomY + bottomRy, bottomRightX, bottomY);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.46)';
+      ctx.beginPath();
+      ctx.moveTo(topLeftX + 26, topY + 24);
+      ctx.lineTo(topLeftX + 18, 242);
+      ctx.stroke();
+    }
+
+    colorSlider.addEventListener('input', (event) => {
+      colorValue = Number(event.target.value);
+      updateSliderValue();
+      drawCup(colorValue / 100);
+    });
+
+    updateSliderValue();
+    drawCup(colorValue / 100);
+  </script>
+</body>
+</html>
